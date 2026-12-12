@@ -33,7 +33,7 @@
   --on-black:#b4b4b4;   /* secondary text on black */
 }
 *{box-sizing:border-box;min-width:0}
-html{scroll-snap-type:y mandatory;scroll-behavior:smooth;background:#000}
+html{scroll-snap-type:y mandatory;scroll-behavior:smooth;background:#000;overscroll-behavior-y:none}
 body{margin:0;font-family:var(--text);color:#000;background:#fff;-webkit-font-smoothing:antialiased;overflow-x:clip}
 ::selection{background:#000;color:#fff}
 .inv ::selection{background:#fff;color:#000}
@@ -47,7 +47,7 @@ body{margin:0;font-family:var(--text);color:#000;background:#fff;-webkit-font-sm
 .mast .wm{font-size:15px}
 .mast .lb{color:#fff;opacity:.85}
 
-section{min-height:100vh;min-height:100svh;scroll-snap-align:start;position:relative;padding:140px var(--pad) 120px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+section{min-height:100vh;min-height:100lvh;scroll-snap-align:start;position:relative;padding:140px var(--pad) 120px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .inv{background:#000;color:#fff}
 h1,h2{margin:0;font-family:var(--display);font-weight:600;letter-spacing:-.025em;line-height:1.1}
 h2{font-size:clamp(40px,6.4vw,104px);max-width:14ch}
@@ -60,14 +60,19 @@ p .wm{font-size:.84em;font-weight:600;letter-spacing:.16em;margin-right:-.16em;c
 .seen .r:nth-child(2){transition-delay:.25s}.seen .r:nth-child(3){transition-delay:.5s}.seen .r:nth-child(4){transition-delay:.75s}
 
 /* I */
-#hero{display:block;padding:0;height:200vh;min-height:0;overflow:clip;scroll-snap-align:none}
+#hero{display:block;padding:0;height:200vh;height:200lvh;min-height:0;overflow:clip;scroll-snap-align:none}
 .stop{position:absolute;left:0;width:1px;height:1px;top:0;scroll-snap-align:start}
-.stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center}
+#stop1{top:100vh;top:100lvh}
+.stage{position:sticky;top:0;height:100vh;height:100lvh;display:grid;place-items:center}
 .stage>*{grid-area:1/1}
+/* the symbol and the tagline trade places: one fades out completely, then the other fades in */
 .mark{width:min(clamp(220px,46vh,420px),76vw);height:auto;display:block;opacity:0;transition:opacity 2.4s ease}
-#hero.lit .mark{opacity:var(--m,1);transition:none}
-#hero:not(.ready) .mark{transition:opacity 2.4s ease}
-.tag{opacity:var(--t,0);text-align:center;padding:0 var(--pad)}
+.tag{opacity:0;text-align:center;padding:0 var(--pad);transition:opacity .45s ease}
+#hero.ready .mark{transition:opacity .6s ease .45s}
+#hero.lit .mark{opacity:1}
+#hero.said .mark{opacity:0;transition:opacity .45s ease}
+#hero.said .tag{opacity:1;transition:opacity .6s ease .45s}
+.mark,.tag{will-change:opacity}
 #hero h1{font-size:clamp(34px,4.6vw,72px);font-weight:400;letter-spacing:-.01em}
 #hero h1 em{font-style:italic}
 #hero h1{text-wrap:balance}
@@ -142,7 +147,7 @@ footer .wm{font-size:12px;color:var(--on-black)}
 </div>
 
 <section id="hero" class="inv">
-  <div class="stop" id="stop0"></div><div class="stop" id="stop1" style="top:100vh"></div>
+  <div class="stop" id="stop0"></div><div class="stop" id="stop1"></div>
   <div class="stage">
     <svg class="mark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><clipPath id="bmark"><circle cx="100" cy="100" r="92"/></clipPath></defs><g clip-path="url(#bmark)" stroke="#fff" stroke-width="0.9" stroke-opacity="0.5" fill="none"><line x1="-38.64" y1="73.03" x2="215.68" y2="18.98"/><line x1="126.97" y1="-38.64" x2="181.02" y2="215.68"/><line x1="-30.98" y1="109.03" x2="223.33" y2="54.97"/><line x1="90.97" y1="-30.98" x2="145.03" y2="223.33"/><line x1="-23.33" y1="145.03" x2="230.98" y2="90.97"/><line x1="54.97" y1="-23.33" x2="109.03" y2="230.98"/><line x1="-15.68" y1="181.02" x2="238.64" y2="126.97"/><line x1="18.98" y1="-15.68" x2="73.03" y2="238.64"/></g><circle cx="100" cy="100" r="92" fill="none" stroke="#fff" stroke-width="1.6"/></svg>
     <h1 class="tag"><em>The</em> public data company.</h1>
@@ -216,12 +221,11 @@ const slideOf=i=>Math.max(0,i-1);
 const go=i=>{i=Math.max(0,Math.min(stops.length-1,i));stops[i].scrollIntoView({behavior:still?'auto':'smooth'})};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('seen')}),{threshold:.35});
 S.forEach(s=>io.observe(s));
-const ss=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
 function onScroll(){
   const y=scrollY,h=innerHeight;
   let k=0;stops.forEach((st,i)=>{if(st.getBoundingClientRect().top<=h*.5)k=i});cur=k;
   const n=slideOf(k);pg.textContent=roman(n+1);document.body.classList.toggle('end',n===S.length-1);
-  const p=y/h;hero.style.setProperty('--m',1-ss(.1,.45,p));hero.style.setProperty('--t',ss(.45,.85,p));
+  hero.classList.toggle('said',y>h*(hero.classList.contains('said')?.3:.4));
 }
 addEventListener('scroll',()=>requestAnimationFrame(onScroll),{passive:true});
 addEventListener('resize',onScroll);onScroll();
