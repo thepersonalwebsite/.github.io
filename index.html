@@ -46,8 +46,12 @@
   --on-black:#b4b4b4;   /* secondary text on black */
 }
 *{box-sizing:border-box;min-width:0}
-html{scroll-snap-type:y mandatory;scroll-behavior:smooth;background:#000;overscroll-behavior-y:none}
-body{margin:0;font-family:var(--text);color:#000;background:#fff;-webkit-font-smoothing:antialiased;overflow-x:clip}
+html{background:#000;height:100%;overflow:hidden;overscroll-behavior:none}
+/* The slides scroll inside one fixed-height frame, not the page itself.
+   The page never scrolls, so mobile Safari's toolbar never collapses or expands
+   mid-scroll and the snap points never move. */
+#deck{height:100vh;height:100svh;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior:none;-webkit-overflow-scrolling:touch}
+body{margin:0;height:100%;overflow:hidden;font-family:var(--text);color:#000;background:#000;-webkit-font-smoothing:antialiased}
 ::selection{background:#000;color:#fff}
 .inv ::selection{background:#fff;color:#000}
 
@@ -60,7 +64,7 @@ body{margin:0;font-family:var(--text);color:#000;background:#fff;-webkit-font-sm
 .mast .wm{font-size:15px}
 .mast .lb{color:#fff;opacity:1}
 
-section{min-height:100vh;min-height:100lvh;scroll-snap-align:start;position:relative;padding:140px var(--pad) 120px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+section{background:#fff;min-height:100vh;min-height:100svh;scroll-snap-align:start;position:relative;padding:140px var(--pad) 120px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
 .inv{background:#000;color:#fff}
 h1,h2{margin:0;font-family:var(--display);font-weight:600;letter-spacing:-.025em;line-height:1.1}
 h2{font-size:clamp(40px,6.4vw,104px);max-width:14ch}
@@ -73,10 +77,10 @@ p .wm{font-size:.84em;font-weight:600;letter-spacing:.16em;margin-right:-.16em;c
 .seen .r:nth-child(2){transition-delay:.25s}.seen .r:nth-child(3){transition-delay:.5s}.seen .r:nth-child(4){transition-delay:.75s}
 
 /* I */
-#hero{display:block;padding:0;height:200vh;height:200lvh;min-height:0;overflow:clip;scroll-snap-align:none}
+#hero{display:block;padding:0;height:200vh;height:200svh;min-height:0;overflow:clip;scroll-snap-align:none}
 .stop{position:absolute;left:0;width:1px;height:1px;top:0;scroll-snap-align:start}
-#stop1{top:100vh;top:100lvh}
-.stage{position:sticky;top:0;height:100vh;height:100lvh;display:grid;place-items:center}
+#stop1{top:100vh;top:100svh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;display:grid;place-items:center}
 .stage>*{grid-area:1/1}
 /* the symbol and the tagline trade places: one fades out completely, then the other fades in */
 .mark{width:min(clamp(220px,46vh,420px),76vw);height:auto;display:block;opacity:0;transition:opacity 2.4s ease}
@@ -142,7 +146,7 @@ body.end .mast .wm{opacity:0}
 .cta:focus-visible{outline:2px solid #fff;outline-offset:4px}
 footer{position:absolute;bottom:32px;left:var(--pad);right:var(--pad);display:flex;justify-content:space-between}
 footer .wm{font-size:12px;color:var(--on-black)}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.r{transition:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#deck{scroll-behavior:auto}.r{transition:none;opacity:1}}
 </style>
 </head>
 <body>
@@ -159,6 +163,7 @@ footer .wm{font-size:12px;color:var(--on-black)}
   <a class="lb close" href="#">Return</a>
 </div>
 
+<main id="deck">
 <section id="hero" class="inv">
   <div class="stop" id="stop0"></div><div class="stop" id="stop1"></div>
   <div class="stage">
@@ -219,12 +224,14 @@ footer .wm{font-size:12px;color:var(--on-black)}
   <h2 class="r wm close-wm" style="margin-top:48px;max-width:none">Pensieve</h2>
   <div class="r"><a class="cta" href="https://www.linkedin.com/in/joshua-daniels-760619438/">Speak with the founder</a></div>
 </section>
+</main>
 
 <script>
 {
 const S=[...document.querySelectorAll('section')];
 const roman=n=>[[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].reduce((s,[v,r])=>{while(n>=v){s+=r;n-=v}return s},'');
 const pg=document.getElementById('pg');
+const deck=document.getElementById('deck');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fmt=n=>n.toLocaleString('en-US');
 let cur=0;
@@ -235,12 +242,12 @@ const go=i=>{i=Math.max(0,Math.min(stops.length-1,i));stops[i].scrollIntoView({b
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('seen')}),{threshold:.35});
 S.forEach(s=>io.observe(s));
 function onScroll(){
-  const y=scrollY,h=innerHeight;
+  const y=deck.scrollTop,h=deck.clientHeight;
   let k=0;stops.forEach((st,i)=>{if(st.getBoundingClientRect().top<=h*.5)k=i});cur=k;
   const n=slideOf(k);pg.textContent=roman(n+1);document.body.classList.toggle('end',n===S.length-1);
   hero.classList.toggle('said',y>h*(hero.classList.contains('said')?.3:.4));
 }
-addEventListener('scroll',()=>requestAnimationFrame(onScroll),{passive:true});
+deck.addEventListener('scroll',()=>requestAnimationFrame(onScroll),{passive:true});
 addEventListener('resize',onScroll);onScroll();
 /* Private access: the symbol opens a short exchange. Nothing typed is stored or sent anywhere. */
 const gate=document.getElementById('gate'),seal=document.getElementById('seal'),log=document.getElementById('log'),pass=document.getElementById('pass');
