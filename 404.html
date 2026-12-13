@@ -30,13 +30,32 @@
 <body>
 <script>
 /* joshuadaniels.com/<name> is the deck itself. GitHub Pages sends any unknown path here,
-   so this page loads the deck in place and keeps the address as it is. */
+   so this page loads the deck in place and keeps the address as it is.
+   The name is fetched alongside the deck and written into it, so "For <name>" is there at first paint. */
 (function () {
   var p = location.pathname.replace(/^\/+|\/+$/g, '');
   if (!/^[A-Za-z0-9-]{2,40}$/.test(p)) { location.replace('/'); return; }
-  fetch('/', { cache: 'no-cache' })
-    .then(function (r) { if (!r.ok) throw 0; return r.text(); })
-    .then(function (html) { document.open(); document.write(html); document.close(); })
+  var slug = p.toLowerCase();
+  var API = 'https://pensieve.realjoshuadaniels.workers.dev';
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var cached = null;
+  try { cached = JSON.parse(sessionStorage.getItem('pensieve-l-' + slug) || 'null'); } catch (e) {}
+  var label = cached ? Promise.resolve(cached) : Promise.race([
+    fetch(API + '/v1/l/' + slug, { credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : {}; }),
+    new Promise(function (res) { setTimeout(function () { res(null); }, 2500); })
+  ]).catch(function () { return null; });
+  Promise.all([fetch('/', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.text(); }), label])
+    .then(function (v) {
+      var html = v[0], d = v[1];
+      if (d) { try { sessionStorage.setItem('pensieve-l-' + slug, JSON.stringify(d)); } catch (e) {} }
+      if (d && d.label) {
+        html = html.replace('<h1 class="tag">', '<div class="lb for">For ' + esc(d.label) + '</div>\n    <h1 class="tag">')
+                   .replace('<head>', '<head>\n<script>window.__pvLabel=' + JSON.stringify(String(d.label)).replace(/</g, '\\u003c') + ';<\/script>');
+      } else if (d) {
+        html = html.replace('<head>', '<head>\n<script>window.__pvLabel="";<\/script>');
+      }
+      document.open(); document.write(html); document.close();
+    })
     .catch(function () { location.replace('/'); });
 })();
 </script>

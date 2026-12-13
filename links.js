@@ -16,19 +16,20 @@
   try { self = localStorage.getItem('pensieve-self') === '1'; } catch (e) {}
   const quiet = self || hash === '#preview' || navigator.webdriver;
 
-  fetch(API + '/v1/l/' + slug, { credentials: 'omit' })
-    .then(r => (r.ok ? r.json() : null))
+  // 404.html usually knows the name already and has written "For <name>" into the page.
+  const known = typeof window.__pvLabel === 'string' ? Promise.resolve(window.__pvLabel ? { label: window.__pvLabel } : null)
+    : fetch(API + '/v1/l/' + slug, { credentials: 'omit' }).then(r => (r.ok ? r.json() : null));
+  known
     .then(d => { if (d && d.label) { show(d.label); if (!quiet) track(); } })
     .catch(() => {});
 
   function show(label) {
     const stage = document.querySelector('#hero .stage');
-    if (!stage) return;
+    if (!stage || stage.querySelector('.for')) return;
     const el = document.createElement('div');
     el.className = 'lb for';
     el.textContent = 'For ' + label;
     stage.appendChild(el);
-    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   }
 
   function track() {
